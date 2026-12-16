@@ -20,3 +20,12 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    # Correção do cenário 8: sem este bloco o Argo CD usa um retry implícito de 5 tentativas
+    # (~2,5 min) e depois desiste da revisão ("will not retry").
+    retry:
+      limit: -1          # tenta até dar certo
+      refresh: true      # se chegar commit novo durante as tentativas, passa a usar ele
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
