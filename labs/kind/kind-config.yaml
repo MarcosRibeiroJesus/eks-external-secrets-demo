@@ -1,0 +1,6 @@
+# Cluster local para o laboratório de OutOfSync (sem AWS, custo zero)
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: eso-lab
+nodes:
+  - role: control-plane

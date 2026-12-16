@@ -1,0 +1,22 @@
+# Application do laboratório: mesmo syncPolicy da produção (automated, prune, selfHeal, SEM retry),
+# diff do lado do cliente (padrão), sem ServerSideApply.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eso-lab
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MarcosRibeiroJesus/eks-external-secrets-demo.git
+    targetRevision: lab-kind
+    path: labs/kind/app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: eso-lab
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
