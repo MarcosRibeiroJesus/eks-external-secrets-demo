@@ -1,0 +1,16 @@
+# Health check de Application (trecho da documentação do Argo CD, comum em app-of-apps).
+# Com ele, a mãe passa a ESPERAR a filha ficar Healthy antes de seguir para a próxima wave.
+data:
+  resource.customizations.health.argoproj.io_Application: |
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = ""
+    if obj.status ~= nil then
+      if obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+    end
+    return hs
