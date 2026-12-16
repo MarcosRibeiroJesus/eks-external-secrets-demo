@@ -43,6 +43,8 @@ O resto da arquitetura é o caminho da requisição: **API Gateway → VPC Link 
 **AWS Load Balancer Controller** registrando os IPs dos pods no Target Group, e o **KEDA** escalando o
 Deployment por CPU e por horário comercial.
 
+![Visão geral da arquitetura: GitHub, Argo CD, API Gateway, NLB, EKS e pods](architecture-overview.svg)
+
 ## As três peças mínimas do ESO
 
 ### 1. Uma identidade AWS para o ESO (IRSA)

@@ -8,6 +8,10 @@ abaixo, posicionadas e conectadas, com os fluxos numerados.
 
 ## 1. Visão geral
 
+![Visão geral abstrata](architecture-overview.svg)
+
+A mesma arquitetura com todas as peças:
+
 ```mermaid
 flowchart LR
   user([Cliente / curl])

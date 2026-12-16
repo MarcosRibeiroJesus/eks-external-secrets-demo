@@ -22,6 +22,10 @@ AWS Secrets Manager entregues pelo External Secrets Operator (ESO).
 
 ## Arquitetura
 
+![Visão geral: GitHub, Argo CD, API Gateway, NLB, EKS e pods](docs/architecture-overview.svg)
+
+Detalhado, com todas as peças: [docs/architecture.md](docs/architecture.md).
+
 ```
 curl ─► API Gateway (HTTP API, GET /hello, sem auth)
           └─► VPC Link ─► NLB interno :80 ─► Target Group (ip:8080)
