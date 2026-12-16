@@ -11,6 +11,7 @@ AWS Secrets Manager entregues pelo External Secrets Operator (ESO).
 | [docs/argocd-applications.md](docs/argocd-applications.md) | O que cada Application do Argo CD faz |
 | [docs/architecture.md](docs/architecture.md) | Todas as peças (rede, NLB, API Gateway, NAT, certificados, IAM, GitHub, Helm), fluxos numerados e diagrama Mermaid |
 | [docs/architecture.drawio](docs/architecture.drawio) | Mesmo diagrama para abrir no draw.io. Regere com `python scripts/gen-architecture-drawio.py`. |
+| [labs/kind/README.md](labs/kind/README.md) | Laboratório local (kind, sem custo): sync do ExternalSecret travado após falha, retry implícito de 5 e a correção |
 | [docs/report-tempos-e-custos.md](docs/report-tempos-e-custos.md) | Linha do tempo, tempo de criação e destroy de cada recurso, custo estimado e o que sobrou após o destroy |
 | [docs/post-aws-student-builder.md](docs/post-aws-student-builder.md) | Post (nível intermediário) explicando a POC e as lições |
 
