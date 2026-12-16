@@ -13,7 +13,7 @@ chamada de API), GitHub Actions e medições feitas durante a POC.
 | Primeiro `GET /hello` com HTTP 200 pelo API Gateway | 18:17:29, **38 min** depois do início do apply principal (17:39:08) |
 | Destroy completo | 20:24:32 → 20:39:29, **~15 min** |
 | Tempo de vida do cluster EKS | 17:39:44 → 20:34:12, **2h54m** |
-| Custo estimado total | **~US$ 0,90 a 1,10** (detalhe na seção 4) |
+| Custo real (Cost Explorer) | **US$ 2,24**, sendo US$ 1,30 de extended support do EKS 1.34 (detalhe na seção 4) |
 | Sobrou na conta | Só a chave KMS do EKS em `PendingDeletion` até 14/01/2027, que **não é cobrada** |
 
 ## 2. Linha do tempo
@@ -63,27 +63,29 @@ Observações:
 
 ## 4. Custo
 
-O Cost Explorer ainda **não** mostra a POC: consultado às 20:4x, mostrava US$ 0,0016 no dia, de outros serviços.
-Ele atualiza em até 24 h. O valor abaixo é uma **estimativa**: preço on-demand de tabela em `us-east-1`
-multiplicado pelo tempo de vida real (CloudTrail). Confira amanhã em *Billing → Cost Explorer*, filtrando por 15/12/2026.
+### 4.1 Custo real (Cost Explorer, 15/12/2026)
 
-| Recurso | Quantidade | Ligado (CloudTrail) | Preço de tabela | Custo estimado |
-|---|---|---|---|---|
-| EKS control plane | 1 | 17:39:44 → 20:34:12 = 2,91 h | US$ 0,10/h | US$ 0,29 |
-| EC2 t3.medium (nodes) | 2 | 17:59:47 → 20:31:40 = 2,53 h cada | US$ 0,0416/h | US$ 0,21 |
-| NAT Gateway (hora) | 1 | 17:39:28 → 20:25:33 = 2,77 h | US$ 0,045/h | US$ 0,12 a 0,14\* |
-| NAT Gateway (dados) | ~2-3 GB (imagens dos charts, app, AWS APIs) | | US$ 0,045/GB | ~US$ 0,10 a 0,15 |
-| NLB interno (hello-api) | 1 | 17:39:24 → 20:25:24 = 2,77 h | US$ 0,0225/h + LCU | US$ 0,06 a 0,07\* |
-| NLB público (Argo CD) | 1 | 19:04:04 → 20:24:32 = 1,34 h | US$ 0,0225/h + LCU | US$ 0,03 a 0,05\* |
-| IPv4 público (NAT + 2 EIPs do Argo CD) | 3 | 2,79 h + 2 × 1,36 h = 5,5 IP-h | US$ 0,005/IP-h | US$ 0,03 |
-| CloudWatch Logs (control plane EKS + API GW) | | ~3 h | US$ 0,50/GB ingerido | < US$ 0,10 |
-| Secrets Manager | 2 | 17:32 → 20:25 = 2,9 h | US$ 0,40/secret-mês | < US$ 0,01 |
-| KMS (chave do EKS) | 1 | 3 h, depois `PendingDeletion` (não cobrada) | US$ 1/mês | < US$ 0,01 |
-| EBS dos nodes, ECR, API Gateway, chamadas de API | | | | < US$ 0,01 |
-| **Total estimado** | | | | **~US$ 0,90 a 1,10** |
+| Item | Uso | Custo |
+|---|---|---|
+| **EKS: extended support** | 2,6 h × US$ 0,50 | **US$ 1,30** |
+| EKS: cluster | 2,6 h × US$ 0,10 | US$ 0,26 |
+| EC2 dos 2 nodes (t3.medium) | 2 × 2,5 h | US$ 0,21 |
+| NAT Gateway | 4 h (hora parcial conta cheia) + 2 GB | US$ 0,27 |
+| Load balancers (NLB interno + NLB do Argo CD) | 5 h | US$ 0,11 |
+| IPv4 público, EBS, Secrets Manager, KMS, transferência | | US$ 0,06 |
+| AWS Config, Cost Explorer e outros | | US$ 0,03 |
+| Impostos | | US$ 0,29 |
+| **Total** | | **US$ 2,24** |
 
-\* A AWS cobra hora parcial de NAT Gateway e de load balancer como hora cheia, por isso o intervalo.
-Os preços vêm da tabela pública da AWS para `us-east-1`; podem ter mudado.
+**O que encareceu:** a POC usou Kubernetes **1.34**, cujo suporte padrão no EKS terminou em 01/12/2026.
+Um cluster em *extended support* custa US$ 0,60/h em vez de US$ 0,10/h. Só isso somou US$ 1,30.
+Com uma versão em suporte padrão, o total teria sido ~US$ 0,94. O padrão do Terraform agora é `1.37`;
+confira antes de subir: `aws eks describe-cluster-versions`.
+
+### 4.2 Estimativa feita antes do Cost Explorer (para comparação)
+
+A estimativa por preço de tabela foi **US$ 0,90 a 1,10**. Ela acertou os demais itens, mas não considerou o
+extended support nem os impostos.
 
 **Para referência, se a POC ficasse ligada:**
 
@@ -93,7 +95,7 @@ Os preços vêm da tabela pública da AWS para `us-east-1`; podem ter mudado.
 | Por dia | ~US$ 7,50 a 8,50 |
 | Por mês | ~US$ 220 a 250 |
 
-Os maiores itens são o EKS (US$ 73/mês), os 2 nodes (US$ 61/mês) e o NAT Gateway (US$ 33/mês, mais o tráfego).
+Os maiores itens são o EKS (US$ 73/mês em suporte padrão; US$ 438/mês em extended support), os 2 nodes (US$ 61/mês) e o NAT Gateway (US$ 33/mês, mais o tráfego).
 
 ## 5. O que sobrou depois do destroy
 

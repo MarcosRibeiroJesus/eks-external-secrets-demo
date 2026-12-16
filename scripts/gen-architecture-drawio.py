@@ -148,7 +148,7 @@ box("iam_lbc", B("Role hello-api-aws-lb-controller", "IRSA · ELB / Target Group
 box("iam_ci", B("Role hello-api-github-ci", "OIDC GitHub · push no ECR"), 15, 110, 260, 60, "sec", "iam")
 box("iam_sts", B("AWS STS", "AssumeRoleWithWebIdentity"), 285, 110, 260, 60, "sec", "iam")
 
-box("eks_cp", B("EKS control plane (gerenciado)", "hello-api · Kubernetes 1.34 · eks.39<br>endpoint público"), 1730, 40, 420, 80, "eks", "region")
+box("eks_cp", B("EKS control plane (gerenciado)", "hello-api · Kubernetes 1.37<br>endpoint público"), 1730, 40, 420, 80, "eks", "region")
 box("eks_oidc", B("OIDC provider do cluster", "oidc.eks.us-east-1.amazonaws.com/id/EC8FE6…<br>base do IRSA"), 1730, 140, 420, 80, "sec", "region")
 
 # VPC

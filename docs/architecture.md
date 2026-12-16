@@ -47,7 +47,7 @@ flowchart LR
       subgraph PRIV[Subnets privadas 1a/1b]
         vpclink[VPC Link<br/>ENIs]
         nlbint[NLB interno<br/>hello-api-nlb :80]
-        subgraph EKS[EKS 1.34 · 2× t3.medium]
+        subgraph EKS[EKS 1.37 · 2× t3.medium]
           argocd[Argo CD]
           eso[External Secrets]
           keda[KEDA]
@@ -128,7 +128,7 @@ flowchart LR
 
 | Peça | Valor | Papel |
 |---|---|---|
-| **Control plane** | `hello-api`, Kubernetes 1.34, `eks.39`, endpoint público | Gerenciado pela AWS |
+| **Control plane** | `hello-api`, Kubernetes 1.37 (variável `kubernetes_version`; a primeira execução usou 1.34), endpoint público | Gerenciado pela AWS |
 | **Access Entry** | criador do cluster (`user/devops`) como cluster-admin | Acesso do `kubectl` |
 | **Node group** | 2× `t3.medium` AL2023 (1a e 1b), min 2 / max 4 | Onde os pods rodam |
 | **Add-ons EKS** | `vpc-cni`, `kube-proxy`, `coredns`, `eks-pod-identity-agent` | Rede de pods, Services, DNS |

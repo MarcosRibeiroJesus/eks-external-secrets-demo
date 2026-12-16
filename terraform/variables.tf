@@ -15,8 +15,14 @@ variable "vpc_cidr" {
 }
 
 variable "kubernetes_version" {
-  type    = string
-  default = "1.34"
+  description = <<-EOT
+    Versão do Kubernetes do EKS. Use uma versão em STANDARD_SUPPORT:
+      aws eks describe-cluster-versions --region us-east-1 \
+        --query "clusterVersions[].[clusterVersion,status,endOfStandardSupportDate]" --output text
+    Versão em EXTENDED_SUPPORT custa US$ 0,60/h pelo cluster, em vez de US$ 0,10/h.
+  EOT
+  type        = string
+  default     = "1.37" # suporte padrão até 30/11/2027
 }
 
 variable "node_instance_types" {

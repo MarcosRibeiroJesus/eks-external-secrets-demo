@@ -16,6 +16,10 @@ AWS Secrets Manager entregues pelo External Secrets Operator (ESO).
 
 > **Custo:** subir tudo custa ~US$ 0,30 por hora (EKS, 2 nodes, NAT, NLBs). Destrua ao terminar (seção "Destruir").
 >
+> **Versão do EKS:** antes do `terraform apply`, confira se `kubernetes_version` (padrão `1.37`) está em
+> `STANDARD_SUPPORT` com `aws eks describe-cluster-versions`. Uma versão em extended support custa
+> **US$ 0,60/h só pelo cluster** (6× o normal). Foi o que encareceu a primeira execução desta POC, feita em 1.34.
+>
 > **Placeholders:** os YAMLs de `k8s/` trazem `<AWS_ACCOUNT_ID>`, `<VPC_ID>`, `<EIP_ALLOCATION_IDS>`, `<SEU_IP>` e
 > `<GITHUB_REPO>`. O `scripts/configure.sh` preenche com os valores da sua conta e do seu fork. Nos docs,
 > IPs `203.0.113.x` e IDs como `abc123xyz` são ilustrativos.
