@@ -1,0 +1,24 @@
+# App-of-apps: o único YAML aplicado com kubectl depois de instalar o Argo CD.
+# Ele cria as Applications da pasta k8s/argocd/platform, e cada uma instala um componente.
+#
+#   kubectl apply -n argocd -f k8s/argocd/root-app.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<GITHUB_REPO>.git
+    targetRevision: main
+    path: k8s/argocd/platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

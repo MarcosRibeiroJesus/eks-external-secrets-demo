@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://aws.github.io/eks-charts
+    chart: aws-load-balancer-controller
+    targetRevision: 3.8.0
+    helm:
+      releaseName: aws-load-balancer-controller
+      valuesObject:
+        clusterName: hello-api
+        region: us-east-1
+        vpcId: <VPC_ID>   # output "vpc_id"
+        enableServiceMutatorWebhook: false
+        # Certificado do webhook emitido pelo cert-manager (ver cert-manager.yaml).
+        # Sem isto, cada render do Helm gera outra CA e o webhook falha com x509.
+        enableCertManager: true
+        serviceAccount:
+          create: true
+          name: aws-load-balancer-controller
+          annotations:
+            eks.amazonaws.com/role-arn: arn:aws:iam::<AWS_ACCOUNT_ID>:role/hello-api-aws-lb-controller
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  # O cainjector do cert-manager escreve o caBundle depois do sync. Sem isto, o app fica OutOfSync.
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions: [".webhooks[]?.clientConfig.caBundle"]
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 5
+      backoff: { duration: 10s, factor: 2, maxDuration: 3m }

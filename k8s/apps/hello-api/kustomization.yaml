@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: hello-api
+
+resources:
+- namespace.yaml
+- serviceaccounts.yaml
+- secretstore.yaml
+- externalsecret.yaml
+- deployment.yaml
+- service.yaml
+- targetgroupbinding.yaml
+- scaledobject.yaml
+- pdb.yaml
+
+# O CI muda SOMENTE este bloco (kustomize edit set image ...) e faz commit.
+# Essa mudança no Git é o que o Argo CD detecta para sincronizar.
+images:
+- name: hello-api
+  newName: <AWS_ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/hello-api
+  newTag: 20261215-73077f9

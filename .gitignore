@@ -1,0 +1,23 @@
+# Terraform: o state contém o valor inicial das secrets. NUNCA versionar.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+terraform/apply.log
+terraform/plan.txt
+terraform/*.log
+
+# Build
+app/build/
+app/.gradle/
+build.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Valores da sua conta/repositório (use terraform.tfvars.example)
+terraform/terraform.tfvars

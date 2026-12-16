@@ -1,0 +1,10 @@
+# Copie para terraform.tfvars (que fica fora do Git) e preencha.
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# Sem estas variáveis, o Terraform NÃO cria a role do GitHub Actions (o resto funciona).
+github_repository = "<seu-usuario>/eks-external-secrets-demo"
+
+# Só se o repositório usar o subject OIDC imutável (IDs numéricos do dono e do repo).
+# Descubra com: gh api repos/<seu-usuario>/eks-external-secrets-demo/actions/oidc/customization/sub
+# Se o campo use_default for true, deixe esta linha comentada.
+# github_oidc_sub_prefix = "repo:<owner>@<owner_id>/<repo>@<repo_id>"

@@ -1,0 +1,26 @@
+# LABORATÓRIO: reprodução do "ExternalSecret não sincroniza / Argo CD OutOfSync".
+# De propósito SEM as proteções do hello-api (sem ServerSideDiff, sem ServerSideApply),
+# como é comum em produção. Cada cenário é um commit em k8s/labs/eso-outofsync,
+# simulando a pipeline.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eso-lab
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: hello-api
+  source:
+    repoURL: https://github.com/<GITHUB_REPO>.git
+    targetRevision: main
+    path: k8s/labs/eso-outofsync
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-api
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

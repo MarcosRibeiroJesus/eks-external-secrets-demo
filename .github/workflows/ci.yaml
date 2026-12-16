@@ -1,0 +1,83 @@
+# CI: build -> push no ECR -> commit da nova tag no kustomization -> o Argo CD sincroniza.
+#
+# Pré-requisito no GitHub:
+#   - secret AWS_CI_ROLE_ARN: output "github_ci_role_arn" do Terraform
+#     (role criada quando terraform/terraform.tfvars define github_repository)
+# O bloco "permissions" abaixo já dá ao job o direito de commit e de OIDC.
+# A role só aceita tokens do branch main deste repositório.
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]          # o commit do próprio CI só mexe em k8s/, então não entra em loop
+  workflow_dispatch:
+
+permissions:
+  contents: write              # para o commit da tag
+  id-token: write              # OIDC com a AWS (sem access key)
+
+env:
+  AWS_REGION: us-east-1
+  ECR_REPOSITORY: hello-api
+  KUSTOMIZATION_DIR: k8s/apps/hello-api
+
+concurrency:
+  group: ci-main
+  cancel-in-progress: false    # dois pushes seguidos não podem brigar pelo commit da tag
+
+jobs:
+  # Em um fork sem o secret configurado, o pipeline termina sem erro em vez de falhar.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.c.outputs.configured }}
+    steps:
+      - id: c
+        env:
+          ROLE: ${{ secrets.AWS_CI_ROLE_ARN }}
+        run: |
+          if [ -n "$ROLE" ]; then echo "configured=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Secret AWS_CI_ROLE_ARN não configurado: build ignorado (veja o README)."; fi
+
+  build-and-release:
+    needs: check
+    if: needs.check.outputs.configured == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build e push (testes rodam dentro do Dockerfile)
+        id: image
+        run: |
+          TAG="$(date +%Y%m%d)-${GITHUB_SHA::7}"
+          IMAGE="${{ steps.ecr.outputs.registry }}/${ECR_REPOSITORY}:${TAG}"
+          docker build --build-arg APP_VERSION="$TAG" -t "$IMAGE" app/
+          docker push "$IMAGE"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - uses: imranismail/setup-kustomize@v2
+
+      # A pipeline NÃO aplica nada no cluster. Ela só muda o Git.
+      # O Argo CD vê o commit novo e sincroniza. Se o commit for para outro branch
+      # ou outro path, o Argo CD nunca vai ver a mudança.
+      - name: Atualiza a tag da imagem no Git
+        run: |
+          cd "$KUSTOMIZATION_DIR"
+          kustomize edit set image "hello-api=${{ steps.image.outputs.image }}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A .
+          git diff --cached --quiet && { echo "nada mudou"; exit 0; }
+          git commit -m "release(hello-api): ${{ steps.image.outputs.tag }}"
+          git pull --rebase origin main
+          git push origin HEAD:main

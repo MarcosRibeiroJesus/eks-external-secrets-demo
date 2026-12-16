@@ -1,0 +1,31 @@
+# KEDA: cria e gerencia um HPA (keda-hpa-hello-api) para o Deployment.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: hello-api
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  scaleTargetRef:
+    name: hello-api                # Deployment
+  minReplicaCount: 2               # gatilho de CPU não escala para zero
+  maxReplicaCount: 6
+  pollingInterval: 15
+  cooldownPeriod: 120
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          stabilizationWindowSeconds: 120
+  triggers:
+    - type: cpu
+      metricType: Utilization
+      metadata:
+        value: "60"                # % do request de CPU (250m)
+    # Exemplo de gatilho por horário (pico comercial), somado ao de CPU:
+    - type: cron
+      metadata:
+        timezone: America/Sao_Paulo
+        start: 0 8 * * 1-5
+        end: 0 19 * * 1-5
+        desiredReplicas: "3"

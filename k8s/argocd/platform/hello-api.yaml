@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hello-api
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"   # depois de ESO, KEDA e LB Controller
+    # O diff é calculado pelo próprio API server (dry-run server-side apply).
+    # Defaults e campos preenchidos pela API deixam de aparecer como diferença.
+    # É a principal correção para ExternalSecret OutOfSync.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: hello-api
+  source:
+    repoURL: https://github.com/<GITHUB_REPO>.git
+    targetRevision: main          # precisa ser o branch onde o CI faz commit
+    path: k8s/apps/hello-api
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hello-api
+  ignoreDifferences:
+    # Segurança extra: se alguém colocar "replicas" no Deployment, o HPA do KEDA manda.
+    - group: apps
+      kind: Deployment
+      name: hello-api
+      jsonPointers: [/spec/replicas]
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+    # No primeiro sync os CRDs (ESO, KEDA, TargetGroupBinding) podem ainda não existir.
+    # O retry espera os outros apps ficarem prontos.
+    retry:
+      limit: 10
+      backoff: { duration: 15s, factor: 2, maxDuration: 5m }

@@ -1,0 +1,15 @@
+# Liga o Service ao Target Group criado pelo Terraform.
+# O AWS Load Balancer Controller fica registrando/removendo os IPs dos pods.
+# API Gateway -> VPC Link -> NLB -> Target Group (hello-api-tg) -> pods
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: hello-api
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  targetGroupName: hello-api-tg   # output "target_group_name" do Terraform
+  targetType: ip
+  serviceRef:
+    name: hello-api
+    port: 80

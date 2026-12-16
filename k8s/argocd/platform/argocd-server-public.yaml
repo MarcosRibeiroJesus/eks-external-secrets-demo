@@ -1,0 +1,37 @@
+# Acesso ao Argo CD por IP fixo, sem domínio.
+#
+# NLB internet-facing (AWS Load Balancer Controller) -> pods do argocd-server.
+# O NLB repassa TCP: o TLS termina no próprio argocd-server, com certificado autoassinado.
+# A interface web e o CLI (gRPC) usam a mesma porta 443.
+#
+#   https://203.0.113.21  ou  https://203.0.113.22   (terraform output argocd_urls)
+#   argocd login 203.0.113.21 --username admin --insecure
+apiVersion: v1
+kind: Service
+metadata:
+  name: argocd-server-public
+  namespace: argocd
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+    # Um EIP por subnet pública (terraform output argocd_eip_allocation_ids)
+    service.beta.kubernetes.io/aws-load-balancer-eip-allocations: <EIP_ALLOCATION_IDS>
+    # O argocd-server tem 1 réplica, numa AZ só. Sem cross-zone, o IP da outra AZ não tem destino.
+    service.beta.kubernetes.io/aws-load-balancer-attributes: load_balancing.cross_zone.enabled=true
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-protocol: HTTPS
+    service.beta.kubernetes.io/aws-load-balancer-healthcheck-path: /healthz
+spec:
+  type: LoadBalancer
+  # Obrigatório aqui: o webhook de Service do LB Controller está desligado
+  # (enableServiceMutatorWebhook: false). Sem esta classe, o EKS criaria um Classic LB.
+  loadBalancerClass: service.k8s.aws/nlb
+  # Só estes IPs passam no security group do NLB. Troque se o seu IP mudar.
+  loadBalancerSourceRanges:
+    - <SEU_IP>/32
+  selector:
+    app.kubernetes.io/name: argocd-server
+  ports:
+    - name: https
+      port: 443
+      targetPort: 8080
+      protocol: TCP

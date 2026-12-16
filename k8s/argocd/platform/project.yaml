@@ -1,0 +1,18 @@
+# AppProject do hello-api: limita de qual repo e para qual namespace o app pode sincronizar.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: hello-api
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  description: POC External Secrets + KEDA
+  sourceRepos:
+    - https://github.com/<GITHUB_REPO>.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: hello-api
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
