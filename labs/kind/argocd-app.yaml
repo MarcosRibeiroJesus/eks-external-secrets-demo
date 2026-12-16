@@ -8,8 +8,8 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<GITHUB_REPO>.git
-    targetRevision: main
+    repoURL: https://github.com/MarcosRibeiroJesus/eks-external-secrets-demo.git
+    targetRevision: lab-kind
     path: labs/kind/app
   destination:
     server: https://kubernetes.default.svc

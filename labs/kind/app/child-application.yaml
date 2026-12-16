@@ -1,0 +1,23 @@
+# Cenário 9: uma Application filha DENTRO da mesma app (app-of-apps), com a sync-wave -3 pedida pelo SRE.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: eso-lab-child
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/MarcosRibeiroJesus/eks-external-secrets-demo.git
+    targetRevision: lab-kind
+    path: labs/kind/child
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: eso-lab-child
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

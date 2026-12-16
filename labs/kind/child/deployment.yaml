@@ -1,0 +1,17 @@
+# Workload da Application filha. A pipeline do cenário 9 troca a imagem por uma que não existe.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 60
+  selector:
+    matchLabels: { app: worker }
+  template:
+    metadata:
+      labels: { app: worker }
+    spec:
+      containers:
+        - name: worker
+          image: registry.k8s.io/pause:3.10
