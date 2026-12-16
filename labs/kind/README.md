@@ -39,6 +39,10 @@ Apagar tudo: `kind delete cluster --name eso-lab`.
 | 8 | Mesma mudança com o webhook fora por **5 min** | Depois de 5 tentativas (~5 min) a operação ficou `Failed`. Com o webhook de volta, **continuou OutOfSync** (observado por 4 min). Log: `Skipping auto-sync: failed previous sync attempt to [7b53a4d] and will not retry`. |
 | 8b | Sync manual de **só dois** ExternalSecrets | Funcionou e, como a última operação passou a ser bem-sucedida, o sync automático voltou a rodar e aplicou o novo também. |
 | 8c | Correção: `retry: {limit: -1, refresh: true}` e a mesma queda de 5 min | A operação seguiu em `Running`; ~2,5 min depois de o webhook voltar, ficou **Synced** sozinha. |
+| 9 | Application filha **dentro da mesma app**, com `sync-wave: "-3"` | Linha de base Synced. A filha não gera diff na mãe enquanto a definição dela no Git não muda. |
+| 9a | A pipeline quebra a filha (imagem inexistente) e muda uma `key` do ExternalSecret, no mesmo commit | Filha `Degraded`, mas a mãe **aplicou o ExternalSecret normalmente**: sem configuração extra, o Argo CD não avalia a saúde de uma `Application`. |
+| 9b | Igual ao 9a, com o **health check de `Application`** ligado no `argocd-cm` (trecho da documentação, comum em app-of-apps) | A mãe ficou presa na wave `-3`: `waiting for healthy state of argoproj.io/Application/eso-lab-child`. O ExternalSecret da wave 1 **nunca foi aplicado**. A filha voltou a `Healthy` → a mãe concluiu em 1 min (havia `retry`). |
+| 9c | Igual ao 9b, **sem `retry`** na mãe (padrão de produção) | Depois das 5 tentativas implícitas (~6 min) a mãe ficou `Failed`. A filha foi corrigida **sem commit** (causa externa resolvida) e ficou `Healthy`, mas a mãe continuou OutOfSync por 5 min, com `will not retry`, até um sync manual. |
 
 ## O que isso explica
 
@@ -48,7 +52,10 @@ Apagar tudo: `kind delete cluster --name eso-lab`.
    commit novo ou um sync manual. `selfHeal` não muda isso.
 2. **Um recurso que falha derruba a operação inteira.** Os outros recursos da mesma wave podem nem ser
    aplicados. Por isso o ExternalSecret novo não chegou ao cluster.
-3. **Sync-wave não ajuda:** a falha não é de ordem; é a revisão marcada como já tentada.
+3. **Sync-wave não ajuda, e pode piorar:** a falha não é de ordem; é a revisão marcada como já tentada.
+   No cenário 9, a wave `-3` coloca a Application filha **antes** do ExternalSecret. Com o health check de
+   `Application` ligado, qualquer filha que não fique Healthy segura a mãe inteira, e o ExternalSecret
+   nem chega a ser aplicado.
 4. **Os campos padrão no diff** só aparecem aqui quando há outra mudança real no mesmo bloco. Se em
    produção eles aparecem em recursos que não mudaram, é diff do lado do cliente de uma versão mais antiga
    do Argo CD: declare os três campos no template ou use `ServerSideDiff=true`.
@@ -60,5 +67,19 @@ kubectl -n argocd get application <app> -o jsonpath='{.status.operationState.pha
 kubectl -n argocd logs statefulset/argocd-application-controller | grep '<app>' | grep 'will not retry'
 ```
 
+```bash
+# Há health check de Application? (cenário 9)
+kubectl -n argocd get cm argocd-cm -o jsonpath='{.data.resource\.customizations\.health\.argoproj\.io_Application}'
+# A mensagem da operação cita uma Application filha?
+kubectl -n argocd get application <app> -o jsonpath='{.status.operationState.message}'
+```
+
 `Failed` + `SyncError: Failed last sync attempt to [...]` + `will not retry` = este cenário.
+Se a mensagem anterior era `waiting for healthy state of argoproj.io/Application/<filha>`, a causa é a filha
+(cenário 9): veja por que ela não está Healthy.
+
+**Correções do cenário 9**, da mais simples para a mais estrutural:
+1. `retry` com `limit: -1` na mãe, para ela continuar tentando enquanto a filha se recupera.
+2. Tirar a filha da frente: wave **maior** que a dos ExternalSecrets, ou a filha em outra Application.
+3. Se a mãe não precisa esperar a filha, não usar o health check de `Application`.
 A mensagem do `SyncError` diz qual recurso falhou e por quê (webhook, validação, RBAC).
